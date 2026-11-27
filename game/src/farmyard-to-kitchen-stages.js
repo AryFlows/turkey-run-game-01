@@ -1,6 +1,8 @@
-// Turkey Trot — the world: parallax scenery, stage palettes and pickups.
-// One job: paint the farmyard, the barn, the kitchen and the forest gate
-// scrolling past, and scatter the corn and feathers worth chasing.
+// Turkey Trot — the farmyard-to-kitchen stages: parallax scenery, stage
+// palettes and pickups. One job: paint the farmyard, the barn, the kitchen
+// and the forest gate scrolling past, and scatter the corn and feathers
+// worth chasing. Each stage also raises its own landmark in the middle of
+// the frame, so the sky band is never empty and the stage change reads.
 import { GROUND_Y, STAGES, VIEW, CORN_SCORE, FEATHER_SCORE } from './config.js';
 import { mulberry32, range, boxesOverlap } from './util.js';
 
@@ -130,6 +132,11 @@ export function createWorld(seed) {
         ctx.fill();
       }
 
+      // Stage landmark in the middle band: a fence line at the farmyard, a
+      // barn at the barn, a kitchen house at the kitchen, tall pines at the
+      // forest gate. Slow parallax, so it drifts past like the hills.
+      world.drawStageScenery(ctx, stage, time);
+
       // Ground.
       ctx.fillStyle = stage.ground;
       ctx.fillRect(0, GROUND_Y, VIEW.width, VIEW.height - GROUND_Y);
@@ -141,6 +148,79 @@ export function createWorld(seed) {
       for (let x = -dashOff; x < VIEW.width; x += 90) {
         ctx.fillRect(x, GROUND_Y + 34, 34, 5);
         ctx.fillRect(x + 46, GROUND_Y + 62, 22, 4);
+      }
+    },
+
+    drawStageScenery(ctx, stage, time) {
+      const off = (world.scroll * 0.35) % 900;
+      for (let i = -1; i < 2; i++) {
+        const x = i * 900 - off + 120;
+        if (stage.name === 'THE FARMYARD') {
+          // Fence posts and a haystack silhouette, standing on the ground.
+          ctx.fillStyle = 'rgba(122, 84, 40, 0.8)';
+          for (let p = 0; p < 5; p++) ctx.fillRect(x + p * 46, 512, 10, 110);
+          ctx.fillRect(x - 10, 540, 220, 8);
+          ctx.fillRect(x - 10, 580, 220, 8);
+          ctx.fillStyle = 'rgba(180, 118, 46, 0.85)';
+          ctx.beginPath();
+          ctx.arc(x + 300, GROUND_Y, 52, Math.PI, 0);
+          ctx.fill();
+        } else if (stage.name === 'THE BARN') {
+          // Red barn with a gambrel roof and a silo beside it.
+          ctx.fillStyle = 'rgba(164, 62, 42, 0.9)';
+          ctx.fillRect(x, 400, 190, 222);
+          ctx.beginPath();
+          ctx.moveTo(x - 12, 400);
+          ctx.lineTo(x + 95, 330);
+          ctx.lineTo(x + 202, 400);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'rgba(210, 210, 210, 0.85)';
+          ctx.fillRect(x + 210, 380, 56, 242);
+          ctx.beginPath();
+          ctx.arc(x + 238, 380, 28, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 243, 214, 0.9)';
+          ctx.fillRect(x + 78, 460, 34, 40);
+        } else if (stage.name === 'THE KITCHEN') {
+          // Kitchen house: warm wall, lit windows, chimney with smoke.
+          ctx.fillStyle = 'rgba(146, 90, 52, 0.92)';
+          ctx.fillRect(x, 430, 220, 192);
+          ctx.beginPath();
+          ctx.moveTo(x - 12, 430);
+          ctx.lineTo(x + 110, 360);
+          ctx.lineTo(x + 232, 430);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 210, 62, 0.95)';
+          ctx.fillRect(x + 40, 480, 44, 54);
+          ctx.fillRect(x + 140, 480, 44, 54);
+          ctx.fillStyle = 'rgba(90, 60, 40, 0.95)';
+          ctx.fillRect(x + 180, 372, 30, 110);
+          // Smoke puffs rising from the chimney, drifting with time.
+          ctx.fillStyle = 'rgba(255, 250, 240, 0.55)';
+          for (let s = 0; s < 3; s++) {
+            const rise = (time * 24 + s * 46) % 138;
+            ctx.beginPath();
+            ctx.arc(x + 195 + s * 8, 372 - rise, 12 + s * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (stage.name === 'THE FOREST GATE') {
+          // Tall pines marking the way out.
+          for (let p = 0; p < 3; p++) {
+            const px = x + p * 90;
+            const top = 360 + p * 22;
+            ctx.fillStyle = 'rgba(46, 90, 52, 0.9)';
+            ctx.beginPath();
+            ctx.moveTo(px, top);
+            ctx.lineTo(px - 52, GROUND_Y);
+            ctx.lineTo(px + 52, GROUND_Y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(30, 64, 36, 0.9)';
+            ctx.fillRect(px - 6, GROUND_Y - 40, 12, 40);
+          }
+        }
       }
     },
 

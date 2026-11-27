@@ -4,8 +4,8 @@
 import { VIEW } from './config.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { createGame } from './game.js';
-import { stageShot } from './shots.js';
+import { createGame } from './escape-run.js';
+import { stageShot } from './screenshot-staging.js';
 
 const canvas = document.getElementById('game');
 canvas.width = VIEW.width;

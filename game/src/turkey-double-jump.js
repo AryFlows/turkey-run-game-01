@@ -1,6 +1,8 @@
-// Turkey Trot — the player turkey: physics, drawing and the run cycle.
+// Turkey Trot — the turkey double jump: physics, drawing and the run cycle.
 // One job: know where the turkey is, how it moves, and what it looks like.
-import { GRAVITY, GROUND_Y, JUMP_SPEED, DOUBLE_JUMP_SPEED, PLAYER_X, COLOURS } from './config.js';
+// The bird draws bigger than its collision box on purpose: a generous
+// hitbox keeps a narrow escape fair while the turkey reads at a glance.
+import { GRAVITY, GROUND_Y, JUMP_SPEED, DOUBLE_JUMP_SPEED, PLAYER_X, COLOURS, TURKEY_SCALE } from './config.js';
 
 export function createTurkey() {
   const turkey = {
@@ -64,11 +66,13 @@ export function createTurkey() {
       const squash = turkey.ducking ? 0.55 : 1;
       const airborne = turkey.y < GROUND_Y - 0.5;
       const legSwing = airborne ? 0.5 : Math.sin(turkey.runPhase) * 0.9;
-      const bodyY = turkey.y - 30 * squash;
       const flicker = turkey.shield > 0 && Math.floor(time * 10) % 2 === 0;
 
       ctx.save();
-      ctx.translate(turkey.x, bodyY);
+      // Drawn bigger than the collision box, feet kept on the ground: the
+      // translate sits one scaled body above the feet, not at the body.
+      ctx.translate(turkey.x, turkey.y + 8 - TURKEY_SCALE * (30 * squash + 8));
+      ctx.scale(TURKEY_SCALE, TURKEY_SCALE);
       if (turkey.stumble > 0) ctx.rotate(Math.sin(time * 30) * 0.06);
       if (flicker) ctx.globalAlpha = 0.55;
 

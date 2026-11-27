@@ -1,7 +1,8 @@
-// Turkey Trot — the farmer: the chaser that makes every stumble matter.
+// Turkey Trot — the farmer chase: the chaser that makes every stumble matter.
 // One job: hunt the turkey. He chases, he searches when the turkey hides,
-// and he lunges the moment the turkey stumbles.
-import { GROUND_Y, COLOURS } from './config.js';
+// and he lunges the moment the turkey stumbles. He runs close enough to
+// stay on screen, so the chase is visible in every frame.
+import { GROUND_Y, COLOURS, FARMER_SCALE } from './config.js';
 import { clamp } from './util.js';
 
 export function createFarmer() {
@@ -22,8 +23,12 @@ export function createFarmer() {
     },
 
     // The game reports what the turkey just did; the farmer reacts.
+    // A lunge must stay survivable: at the v2 gap (170 px) a full-strength
+    // lunge closed the whole gap and the first stumble caught the turkey.
+    // Shorter and gentler, one stumble costs ~90 px and the farmer is right
+    // on the tail; a second quick stumble still catches.
     onStumble() {
-      farmer.lungeT = 0.9;
+      farmer.lungeT = 0.7;
       farmer.mode = 'lunge';
       farmer.modeT = 0;
       farmer.yell = 'GOTCHA!';
@@ -61,10 +66,10 @@ export function createFarmer() {
       if (farmer.modeT > 2.4) farmer.yell = '';
 
       let factor = 0.94;
-      if (farmer.mode === 'lunge') factor = 1.38;
+      if (farmer.mode === 'lunge') factor = 1.25;
       else if (farmer.mode === 'search') factor = 0.68;
       else if (gap < 80) factor = 1.0;
-      else if (gap > 300) factor = 1.06;
+      else if (gap > 200) factor = 1.06;
       const runSpeed = worldSpeed * factor;
       farmer.x += (runSpeed - worldSpeed) * dt;
       farmer.x = clamp(farmer.x, -140, 2000);
@@ -76,6 +81,7 @@ export function createFarmer() {
       const bob = Math.abs(Math.sin(farmer.runPhase)) * 3;
       ctx.save();
       ctx.translate(farmer.x, GROUND_Y - bob);
+      ctx.scale(FARMER_SCALE, FARMER_SCALE);
 
       // Legs.
       ctx.strokeStyle = '#2e2a26';

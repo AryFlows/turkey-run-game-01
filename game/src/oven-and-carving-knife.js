@@ -1,7 +1,7 @@
-// Turkey Trot — obstacles: fences, hay bales, pumpkins, carving knives,
-// ovens and pots. One job: spawn fair jumps, scroll them, draw them, and
-// tell the game when the turkey clips one.
-import { GROUND_Y, OBSTACLES, VIEW } from './config.js';
+// Turkey Trot — the oven and the carving knife, with the fences, hay bales,
+// pumpkins and pots around them. One job: spawn fair jumps, scroll them,
+// draw them, and tell the game when the turkey clips one.
+import { GROUND_Y, OBSTACLES, VIEW, SPAWN_GAP_MIN, SPAWN_GAP_MAX, PAIR_GAP_PX, PAIR_CHANCE, MIN_SPAWN_GAP_PX } from './config.js';
 import { mulberry32, pickWeighted, range, boxesOverlap } from './util.js';
 
 // Which kinds appear in each stage, and how often.
@@ -31,7 +31,7 @@ export function createObstacles(seed) {
         // 0.78 s of travel, and a double jump longer still, so the gap
         // between obstacles must always outlast one jump, at any speed, or
         // the turkey can land on the next obstacle before it can jump again.
-        field.spawnIn = range(rng, 1.15, 1.8);
+        field.spawnIn = range(rng, SPAWN_GAP_MIN, SPAWN_GAP_MAX);
       }
       for (const ob of field.list) {
         ob.x -= speed * dt;
@@ -49,14 +49,55 @@ export function createObstacles(seed) {
       const kinds = table.kinds.map((kind) => ({ kind, weight: OBSTACLES[kind].weight }));
       const picked = pickWeighted(rng, kinds).kind;
       const shape = OBSTACLES[picked];
+      // Keep a minimum gap to the rightmost obstacle on screen: a pair
+      // member spawns 520 px behind its partner, and without this the next
+      // regular spawn could land almost on top of it — two obstacles a
+      // jump apart with no room to land between them. That killed the v2
+      // autopilot three times in 66 m. Ovens and knives need a wider gap
+      // than the rest: the turkey lands ~300 px past the obstacle it just
+      // jumped, and an oven or knife needs the full 200 px trigger distance
+      // to rise above its 158 px top — a 420 px gap left the turkey
+      // taking off at ~100 px and dying on the ascent.
+      let needGap = picked === 'oven' || picked === 'knife' ? 560 : MIN_SPAWN_GAP_PX;
+      // Anything spawning after an oven needs 700 px: the oven is only
+      // cleared by a double jump, which carries the turkey ~430 px past
+      // it, and the next obstacle still needs its full trigger distance
+      // in front of it. Two ovens 560 px apart were unjumpable either
+      // way — single jump dies on the back edge, double jump lands on
+      // the next oven.
+      let rightmost = null;
+      for (const ob of field.list) {
+        if (!rightmost || ob.x > rightmost.x) rightmost = ob;
+      }
+      if (rightmost && rightmost.kind === 'oven') needGap = Math.max(needGap, 700);
+      let spawnX = VIEW.width + 40;
+      for (const ob of field.list) {
+        if (ob.x + needGap > spawnX) spawnX = ob.x + needGap;
+      }
       field.list.push({
         kind: picked,
-        x: VIEW.width + 40,
+        x: spawnX,
         w: shape.w,
         h: shape.h,
         phase: range(rng, 0, Math.PI * 2),
         hit: false,
       });
+      // Pairs: a second small obstacle a jump past the first, so the screen
+      // holds two things to dodge at once. Never pair behind an oven or a
+      // knife — the double jump over those needs clear landing room.
+      const small = ['fence', 'hay', 'pumpkin', 'pot'];
+      if (distanceM >= 400 && small.includes(picked) && rng() < PAIR_CHANCE) {
+        const second = small[Math.floor(rng() * small.length)];
+        const secondShape = OBSTACLES[second];
+        field.list.push({
+          kind: second,
+          x: spawnX + PAIR_GAP_PX,
+          w: secondShape.w,
+          h: secondShape.h,
+          phase: range(rng, 0, Math.PI * 2),
+          hit: false,
+        });
+      }
     },
 
     // Collision box for one obstacle. The knife bobs, so its box rides low

@@ -17,16 +17,36 @@ export const ESCAPE_METRES = 1500;
 
 // The farmer trails the turkey. gap = turkey.x - farmer.x. The farmer gains
 // on every stumble and loses ground while the turkey runs clean or hides.
-export const GAP_START = 240;
-export const GAP_MAX = 330;
+export const GAP_START = 170;
+export const GAP_MAX = 260;
 export const GAP_CAUGHT = 12;
-export const STUMBLE_GAP_LOSS = 95;
+export const STUMBLE_GAP_LOSS = 70;
 export const HIDE_GAP_GAIN = 26;
 
 export const LIVES_START = 3;
 export const CORN_SCORE = 50;
 export const FEATHER_SCORE = 150;
 export const SHIELD_SECONDS = 5;
+
+// The farmer runs close enough to stay on screen: the chase has to be
+// visible in every frame, not just after a stumble. The gap numbers above
+// put him 130–260 px behind the turkey instead of 240–330.
+export const TURKEY_SCALE = 1.3;
+export const FARMER_SCALE = 1.15;
+
+// Obstacle spacing in seconds of travel. A jump carries the turkey about
+// 0.78 s, so the gap between obstacles must always outlast one jump.
+export const SPAWN_GAP_MIN = 0.95;
+export const SPAWN_GAP_MAX = 1.45;
+export const PAIR_GAP_PX = 520;
+export const PAIR_CHANCE = 0.3;
+// Minimum gap between a fresh spawn and the rightmost obstacle on screen.
+// A pair member sits 520 px behind its partner; without this floor the next
+// regular spawn could land almost on top of it. The floor must clear a
+// whole jump cycle: the turkey lands ~240 px past an obstacle it jumps, and
+// needs ~180 px of room past that to jump the next one — 300 px left the
+// turkey 59 px of room and it died on the re-jump three times in 66 m.
+export const MIN_SPAWN_GAP_PX = 420;
 
 // Stages the run passes through, by distance in metres. The kitchen is where
 // the oven and the carving knife live; the forest gate ends the run.
