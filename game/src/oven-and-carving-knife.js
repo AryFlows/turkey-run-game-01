@@ -169,6 +169,15 @@ export function createObstacles(seed) {
       } else if (ob.kind === 'knife') {
         const drop = Math.max(0, Math.sin(ob.phase)) * 46;
         const bladeTop = top + drop;
+        // A wooden beam across the top of the frame, so the rope hangs
+        // from something instead of from nowhere — and a soft shadow on
+        // the ground, so the blade reads as a thing in the world.
+        ctx.fillStyle = '#6b4a26';
+        ctx.fillRect(ob.x - 16, 0, ob.w + 32, 10);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        ctx.beginPath();
+        ctx.ellipse(ob.x + ob.w / 2, GROUND_Y + 6, 42, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.strokeStyle = '#4a2f1d';
         ctx.lineWidth = 5;
         ctx.beginPath();

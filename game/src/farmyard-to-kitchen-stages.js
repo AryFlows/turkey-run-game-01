@@ -67,20 +67,23 @@ export function createWorld(seed) {
       }
       let gained = 0;
       let feather = false;
+      let corn = 0;
       for (const item of world.pickups) {
         item.x -= speed * dt;
         item.phase += dt * 4;
         if (!item.taken && boxesOverlap(turkeyBox, { x: item.x - 18, y: item.y - 18, w: 36, h: 36 })) {
           item.taken = true;
-          if (item.kind === 'corn') gained += CORN_SCORE;
-          else {
+          if (item.kind === 'corn') {
+            gained += CORN_SCORE;
+            corn += 1;
+          } else {
             gained += FEATHER_SCORE;
             feather = true;
           }
         }
       }
       world.pickups = world.pickups.filter((item) => !item.taken && item.x > -60);
-      return { gained, feather };
+      return { gained, feather, corn };
     },
 
     drawBackground(ctx, distanceM, time) {
@@ -148,6 +151,20 @@ export function createWorld(seed) {
       for (let x = -dashOff; x < VIEW.width; x += 90) {
         ctx.fillRect(x, GROUND_Y + 34, 34, 5);
         ctx.fillRect(x + 46, GROUND_Y + 62, 22, 4);
+      }
+      // Grass tufts along the ground line, full parallax: cheap texture
+      // that keeps the bottom edge from reading as a flat brown band.
+      const tuftOff = world.scroll % 140;
+      ctx.strokeStyle = 'rgba(60, 90, 40, 0.7)';
+      ctx.lineWidth = 3;
+      for (let x = -tuftOff, i = 0; x < VIEW.width; x += 140, i++) {
+        const h = 10 + (i % 3) * 5;
+        for (const dx of [-6, 0, 6]) {
+          ctx.beginPath();
+          ctx.moveTo(x + dx, GROUND_Y);
+          ctx.lineTo(x + dx * 1.6, GROUND_Y - h);
+          ctx.stroke();
+        }
       }
     },
 
@@ -220,6 +237,132 @@ export function createWorld(seed) {
             ctx.fillStyle = 'rgba(30, 64, 36, 0.9)';
             ctx.fillRect(px - 6, GROUND_Y - 40, 12, 40);
           }
+        }
+        // Sky landmark for this stage, same slow parallax as the ground one.
+        world.drawSkyLandmark(ctx, stage, x, time);
+      }
+    },
+
+    // Sky landmarks, one per stage, riding the same slow parallax as the
+    // ground landmarks: a windmill over the farmyard, a water tower over
+    // the barn, pots and pans hanging in the kitchen sky, and the wooden
+    // forest-gate arch at the end of the run. They fill the sky band the
+    // clouds alone left empty, and each one names its stage at a glance.
+    drawSkyLandmark(ctx, stage, x, time) {
+      if (stage.name === 'THE FARMYARD') {
+        // Windmill: tapered tower with four blades turning in the wind.
+        const hubX = x + 330;
+        const hubY = 296;
+        ctx.fillStyle = 'rgba(122, 84, 40, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(hubX - 34, GROUND_Y);
+        ctx.lineTo(hubX - 16, hubY + 30);
+        ctx.lineTo(hubX + 16, hubY + 30);
+        ctx.lineTo(hubX + 34, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(90, 60, 40, 0.9)';
+        ctx.fillRect(hubX - 20, hubY + 30, 40, 10);
+        const spin = time * 0.9;
+        ctx.strokeStyle = 'rgba(240, 230, 210, 0.9)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        for (let b = 0; b < 4; b++) {
+          const a = spin + (b * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(hubX, hubY);
+          ctx.lineTo(hubX + Math.cos(a) * 62, hubY + Math.sin(a) * 62);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(90, 60, 40, 0.95)';
+        ctx.beginPath();
+        ctx.arc(hubX, hubY, 9, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (stage.name === 'THE BARN') {
+        // Water tower: four legs and a tank high in the sky band.
+        const tx = x + 330;
+        ctx.strokeStyle = 'rgba(90, 60, 40, 0.85)';
+        ctx.lineWidth = 8;
+        for (const leg of [-34, 34]) {
+          ctx.beginPath();
+          ctx.moveTo(tx + leg, GROUND_Y);
+          ctx.lineTo(tx + leg * 0.5, 372);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(120, 120, 130, 0.9)';
+        ctx.beginPath();
+        ctx.ellipse(tx, 336, 52, 40, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(90, 90, 100, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(tx - 52, 336);
+        ctx.lineTo(tx, 292);
+        ctx.lineTo(tx + 52, 336);
+        ctx.closePath();
+        ctx.fill();
+      } else if (stage.name === 'THE KITCHEN') {
+        // Pots and pans hung from a beam across the top of the frame,
+        // swaying gently: the kitchen reaches into the sky itself.
+        const beamY = 118;
+        ctx.strokeStyle = 'rgba(90, 60, 40, 0.9)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x, beamY);
+        ctx.lineTo(x + 280, beamY);
+        ctx.stroke();
+        const hang = [
+          { dx: 40, len: 52, kind: 'pot' },
+          { dx: 140, len: 74, kind: 'pan' },
+          { dx: 230, len: 58, kind: 'ladle' },
+        ];
+        for (const [hi, h] of hang.entries()) {
+          const sway = Math.sin(time * 1.2 + hi * 1.7) * 5;
+          const hx = x + h.dx + sway;
+          const hy = beamY + h.len;
+          ctx.strokeStyle = 'rgba(90, 60, 40, 0.9)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x + h.dx, beamY);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+          if (h.kind === 'pot') {
+            ctx.fillStyle = 'rgba(70, 70, 80, 0.92)';
+            ctx.beginPath();
+            ctx.ellipse(hx, hy + 14, 24, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(hx - 24, hy, 48, 16);
+          } else if (h.kind === 'pan') {
+            ctx.fillStyle = 'rgba(50, 50, 58, 0.92)';
+            ctx.beginPath();
+            ctx.arc(hx, hy + 12, 20, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(200, 200, 210, 0.92)';
+            ctx.beginPath();
+            ctx.arc(hx, hy + 12, 10, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (stage.name === 'THE FOREST GATE') {
+        // The gate itself, as an arch with a sign and two lanterns: the
+        // finish line the whole run is about, visible from far away.
+        const gx = x + 120;
+        ctx.fillStyle = 'rgba(90, 60, 40, 0.92)';
+        ctx.fillRect(gx, 392, 18, GROUND_Y - 392);
+        ctx.fillRect(gx + 220, 392, 18, GROUND_Y - 392);
+        ctx.fillRect(gx - 8, 378, 254, 18);
+        ctx.fillStyle = 'rgba(122, 84, 40, 0.95)';
+        ctx.fillRect(gx + 52, 408, 152, 40);
+        ctx.fillStyle = '#fff3d6';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FOREST GATE', gx + 128, 429);
+        for (const lx of [gx + 30, gx + 226]) {
+          ctx.fillStyle = 'rgba(255, 210, 62, 0.95)';
+          ctx.beginPath();
+          ctx.arc(lx, 420 + Math.sin(time * 2 + lx) * 3, 8, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     },

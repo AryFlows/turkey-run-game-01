@@ -10,6 +10,7 @@ import { createTurkey } from './turkey-double-jump.js';
 import { createFarmer } from './farmer-chase.js';
 import { createObstacles } from './oven-and-carving-knife.js';
 import { createWorld } from './farmyard-to-kitchen-stages.js';
+import { createSkyLife } from './sky-life.js';
 import { clamp } from './util.js';
 
 export function createGame(canvas, input, audio) {
@@ -17,6 +18,7 @@ export function createGame(canvas, input, audio) {
   const game = {
     state: 'title',
     score: 0,
+    corn: 0,
     distanceM: 0,
     lives: LIVES_START,
     best: 0,
@@ -27,11 +29,13 @@ export function createGame(canvas, input, audio) {
     farmer: createFarmer(),
     obstacles: createObstacles(7),
     world: createWorld(7),
+    sky: createSkyLife(7),
     muted: false,
 
     reset(seed) {
       game.seed = seed;
       game.score = 0;
+      game.corn = 0;
       game.distanceM = 0;
       game.lives = LIVES_START;
       game.gap = GAP_START;
@@ -40,6 +44,7 @@ export function createGame(canvas, input, audio) {
       game.farmer.reset();
       game.obstacles.reset(seed);
       game.world.reset(seed);
+      game.sky.reset(seed);
     },
 
     start() {
@@ -62,6 +67,7 @@ export function createGame(canvas, input, audio) {
       }
       if (game.state === 'title') {
         game.world.update(dt, 60, 0, game.turkey.box());
+        game.sky.update(dt, 60);
         if (input.consume('confirm') || input.consume('jump')) {
           game.start();
         }
@@ -92,8 +98,10 @@ export function createGame(canvas, input, audio) {
       game.score += speed * dt * 0.02;
 
       const pickup = game.world.update(dt, speed, game.distanceM, game.turkey.box());
+      game.sky.update(dt, speed);
       if (pickup.gained > 0) {
         game.score += pickup.gained;
+        game.corn += pickup.corn;
         audio.pickup();
       }
       if (pickup.feather) {
@@ -163,6 +171,7 @@ export function createGame(canvas, input, audio) {
     draw() {
       const stage = game.world.stageFor(game.distanceM);
       game.world.drawBackground(ctx, game.distanceM, game.time);
+      game.sky.draw(ctx);
       game.obstacles.draw(ctx, game.time);
       game.world.drawPickups(ctx);
       game.turkey.draw(ctx, game.time);
@@ -222,33 +231,51 @@ export function createGame(canvas, input, audio) {
       ctx.fillStyle = '#fff3d6';
       ctx.font = 'bold 16px sans-serif';
       ctx.fillText('ESCAPE', 1130, 60);
+      // Second HUD row: the mechanics the top bar does not name — corn
+      // collected, jumps left, metres to the gate, and which stage of four
+      // this is. A dark pill keeps it readable over any sky.
+      const jumpsLeft = game.turkey.y >= GROUND_Y - 0.5 ? 2 : 2 - game.turkey.jumps;
+      const gateLeft = Math.max(0, Math.ceil(ESCAPE_METRES - game.distanceM));
+      const stageIndex = STAGES.indexOf(stage) + 1;
+      const rowText = `CORN ${game.corn}   ·   JUMP ${'●'.repeat(jumpsLeft)}${'○'.repeat(2 - jumpsLeft)}   ·   GATE ${gateLeft} m   ·   STAGE ${stageIndex}/4`;
+      ctx.font = 'bold 19px sans-serif';
+      const rowW = ctx.measureText(rowText).width;
+      ctx.fillStyle = 'rgba(40, 22, 8, 0.6)';
+      ctx.fillRect(20, 86, rowW + 24, 30);
+      ctx.fillStyle = '#fff3d6';
+      ctx.textAlign = 'left';
+      ctx.fillText(rowText, 32, 102);
       if (game.turkey.shield > 0) {
         ctx.fillStyle = '#ffd23e';
         ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('SHIELD!', 20, 100);
+        ctx.textAlign = 'right';
+        ctx.fillText('SHIELD!', VIEW.width - 20, 102);
       }
     },
 
     drawBanner() {
+      // Lower and smaller than v2 (y 190, 46 px): the banner sat right
+      // under the HUD and its big stage name read as a second copy of the
+      // HUD's stage label. The subtitle now carries the stage's own tip,
+      // so the banner adds information instead of repeating the label.
       const alpha = clamp(game.world.bannerT, 0, 1);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = 'bold 54px sans-serif';
+      ctx.font = 'bold 46px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 7;
       ctx.strokeStyle = 'rgba(40, 22, 8, 0.85)';
-      ctx.strokeText(game.world.banner, VIEW.width / 2, 150);
+      ctx.strokeText(game.world.banner, VIEW.width / 2, 190);
       ctx.fillStyle = '#fff3d6';
-      ctx.fillText(game.world.banner, VIEW.width / 2, 150);
-      // The kitchen's ovens are too tall for one jump: teach the double
-      // jump the moment the player arrives there.
-      if (game.world.banner === 'THE KITCHEN') {
-        ctx.font = 'bold 26px sans-serif';
-        ctx.lineWidth = 6;
-        ctx.strokeText('Ovens need a DOUBLE JUMP!', VIEW.width / 2, 210);
+      ctx.fillText(game.world.banner, VIEW.width / 2, 190);
+      const stage = game.world.stageFor(game.distanceM);
+      if (stage.tip) {
+        ctx.font = 'bold 24px sans-serif';
+        ctx.lineWidth = 5;
+        ctx.strokeText(stage.tip, VIEW.width / 2, 238);
         ctx.fillStyle = '#ffd23e';
-        ctx.fillText('Ovens need a DOUBLE JUMP!', VIEW.width / 2, 210);
+        ctx.fillText(stage.tip, VIEW.width / 2, 238);
       }
       ctx.restore();
     },
@@ -283,10 +310,14 @@ export function createGame(canvas, input, audio) {
       ctx.font = 'bold 20px sans-serif';
       ctx.fillStyle = '#ffd23e';
       ctx.fillText('Farmer chase · flaming ovens · bobbing carving knives · double jump · 4 stages to the forest gate', VIEW.width / 2, 566);
+      // The four stages as a strip, so the journey reads before play starts.
+      ctx.font = 'bold 19px sans-serif';
+      ctx.fillStyle = '#fff3d6';
+      ctx.fillText('1 FARMYARD  →  2 BARN  →  3 KITCHEN  →  4 FOREST GATE', VIEW.width / 2, 598);
       if (game.best > 0) {
         ctx.font = 'bold 22px sans-serif';
         ctx.fillStyle = '#ffd23e';
-        ctx.fillText(`BEST SCORE ${game.best}`, VIEW.width / 2, 606);
+        ctx.fillText(`BEST SCORE ${game.best}`, VIEW.width / 2, 636);
       }
     },
 

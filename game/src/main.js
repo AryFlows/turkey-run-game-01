@@ -38,4 +38,6 @@ if (shot) {
 }
 
 // Exposed for play-testing from the console; the game never needs it.
+// The input handle lets a test drive scripted jumps without a keyboard.
 window.__turkeyTrot = game;
+window.__turkeyInput = input;

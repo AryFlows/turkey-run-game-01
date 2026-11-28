@@ -90,17 +90,21 @@ export function stageShot(game, input, kind, seed) {
       // (gap < 210) and still leaves two lives for the hunt — two
       // stumbles left the turkey on one life and it died in the ovens
       // before a frame could be found on all three seeds.
+      // The cover frame needs the oven AND the knife on screen together:
+      // the joint window is narrow (each is one spawn in six), so the
+      // search runs 30 s and the windows stay wide — a knife at x 1100 is
+      // still fully in frame with its beam, never cut off at the edge.
       game.onHit({ kind: 'fence' });
-      const limit = Math.round(20 / STEP);
+      const limit = Math.round(30 / STEP);
       let framed = false;
       for (let i = 0; i < limit; i++) {
         if (game.state !== 'playing') break;
         autopilotStep(game, input);
         const oven = game.obstacles.list.find(
-          (ob) => ob.kind === 'oven' && ob.x > 420 && ob.x < 980,
+          (ob) => ob.kind === 'oven' && ob.x > 380 && ob.x < 940,
         );
         const knife = game.obstacles.list.find(
-          (ob) => ob.kind === 'knife' && ob.x > 500 && ob.x < 1150,
+          (ob) => ob.kind === 'knife' && ob.x > 500 && ob.x < 1100,
         );
         const airborne = game.turkey.y < GROUND_Y - 0.5;
         const nearOven = oven && oven.x - game.turkey.x > 60 && oven.x - game.turkey.x < 520;
@@ -133,15 +137,17 @@ export function stageShot(game, input, kind, seed) {
       game.onHit({ kind: 'fence' });
       runFor(game, input, 0.5, autopilotStep);
       game.onHit({ kind: 'hay' });
-      const limit = Math.round(12 / STEP);
+      // The knife is one spawn in six, so the search runs 18 s with a
+      // wide window — a knife at x 1100 is still fully in frame.
+      const limit = Math.round(18 / STEP);
       let framed = false;
       for (let i = 0; i < limit; i++) {
         if (game.state !== 'playing') break;
         autopilotStep(game, input);
         const knife = game.obstacles.list.find(
-          (ob) => ob.kind === 'knife' && ob.x > 420 && ob.x < 1100,
+          (ob) => ob.kind === 'knife' && ob.x > 480 && ob.x < 1100,
         );
-        if (game.distanceM > 420 && knife && game.gap < 150) {
+        if (game.distanceM > 420 && knife && game.gap < 170) {
           framed = true;
           break;
         }

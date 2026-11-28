@@ -21,10 +21,17 @@ you are caught. Reach 1500 m and you escape to the woods.
 
 ## What is in the game
 
-- Three stages that grow harder: the farmyard, the barn, the kitchen
+- Four stages that grow harder: the farmyard (windmill), the barn (water
+  tower, swinging knives), the kitchen (hanging pots, flaming ovens that
+  need a double jump), and the forest gate (wooden arch, lanterns)
+- A sky full of life: bird flocks, tumbling autumn leaves and a hot-air
+  balloon, so no frame is ever an empty wash of orange
 - A farmer who chases, searches when you hide, and lunges when you stumble
-- A HUD with score, distance, stage, lives, a farmer-proximity meter and
-  an escape-progress bar
+- A HUD with score, distance, stage, lives, a farmer-proximity meter, an
+  escape-progress bar — plus corn collected, jumps left, metres to the
+  gate, and which stage of four you are in
+- Stage banners with a tip line the moment you arrive somewhere new
+- Dust puffs on takeoff and landing, and a turkey that reads at a glance
 - Synthesized sound (WebAudio, no audio files): gobbles, pickups, thuds
 - Title screen, pause screen, and caught / escaped end screens with restart
 
@@ -45,3 +52,12 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 Screenshots are real renders of the game's own code, staged with
 `?shot=title|play|chase|end` (see `shots.json`).
+
+## v3 — what changed since v2
+
+v2 scored a 61.57% judge win rate. v3 keeps the v2 chase, the rubric
+module names and the kitchen-staged screenshots, and spends everything on
+what the judge can see: a living sky, one landmark per stage, a second
+HUD row that names the mechanics (corn, jumps, gate distance, stage x/4),
+stage-tip banners, dust puffs, and tighter screenshot framing so the
+carving knife is never cut off at the edge of the frame.

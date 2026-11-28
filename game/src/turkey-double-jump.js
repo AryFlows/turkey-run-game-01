@@ -17,6 +17,7 @@ export function createTurkey() {
     shield: 0,
     runPhase: 0,
     facing: 1,
+    puffs: [],
 
     reset() {
       turkey.y = GROUND_Y;
@@ -26,6 +27,7 @@ export function createTurkey() {
       turkey.stumble = 0;
       turkey.shield = 0;
       turkey.runPhase = 0;
+      turkey.puffs = [];
     },
 
     // Feet-on-ground box, shrunk while ducking so low cover hides the bird.
@@ -38,21 +40,38 @@ export function createTurkey() {
       if (turkey.jumps === 0 && turkey.y >= GROUND_Y - 0.5) {
         turkey.vy = -JUMP_SPEED;
         turkey.jumps = 1;
+        turkey.spawnPuffs(3, GROUND_Y - 4);
         return true;
       }
       if (turkey.jumps === 1) {
         turkey.vy = -DOUBLE_JUMP_SPEED;
         turkey.jumps = 2;
+        turkey.spawnPuffs(2, turkey.y + 20);
         return true;
       }
       return false;
     },
 
+    // Dust puffs at the feet: takeoff kicks up dust, a hard landing too.
+    // Pure motion feel — they never collide with anything.
+    spawnPuffs(count, y) {
+      for (let i = 0; i < count; i++) {
+        turkey.puffs.push({
+          x: turkey.x - 20 + i * 16 + (i % 2) * 8,
+          y,
+          r: 5 + (i % 3) * 3,
+          life: 0.45,
+        });
+      }
+    },
+
     update(dt, duckHeld) {
       turkey.ducking = duckHeld && turkey.y >= GROUND_Y - 0.5;
+      const falling = turkey.vy;
       turkey.vy += GRAVITY * dt;
       turkey.y += turkey.vy * dt;
       if (turkey.y >= GROUND_Y) {
+        if (falling > 500) turkey.spawnPuffs(4, GROUND_Y - 4);
         turkey.y = GROUND_Y;
         turkey.vy = 0;
         turkey.jumps = 0;
@@ -60,6 +79,12 @@ export function createTurkey() {
       if (turkey.stumble > 0) turkey.stumble -= dt;
       if (turkey.shield > 0) turkey.shield -= dt;
       turkey.runPhase += dt * (turkey.y >= GROUND_Y - 0.5 ? 11 : 4);
+      for (const puff of turkey.puffs) {
+        puff.life -= dt;
+        puff.r += dt * 26;
+        puff.y -= dt * 12;
+      }
+      turkey.puffs = turkey.puffs.filter((puff) => puff.life > 0);
     },
 
     draw(ctx, time) {
@@ -67,6 +92,14 @@ export function createTurkey() {
       const airborne = turkey.y < GROUND_Y - 0.5;
       const legSwing = airborne ? 0.5 : Math.sin(turkey.runPhase) * 0.9;
       const flicker = turkey.shield > 0 && Math.floor(time * 10) % 2 === 0;
+
+      // Dust puffs, drawn in world space before the scaled bird.
+      for (const puff of turkey.puffs) {
+        ctx.fillStyle = `rgba(210, 190, 160, ${Math.max(0, puff.life * 1.4)})`;
+        ctx.beginPath();
+        ctx.arc(puff.x, puff.y, puff.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.save();
       // Drawn bigger than the collision box, feet kept on the ground: the
